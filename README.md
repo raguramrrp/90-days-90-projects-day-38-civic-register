@@ -31,24 +31,41 @@ Regional news across Tamil Nadu's 38 districts is fragmented across municipal bu
 
 ## Screenshots (1920 × 1080, 16:9)
 
-- Front Page (English Edition): [01_homepage_english.png](screenshots/01_homepage_english.png)
-- Front Page (Tamil Edition `தமிழ்`): [02_homepage_tamil.png](screenshots/02_homepage_tamil.png)
-- Tamil Nadu Regional Feed: [03_tamil_nadu_feed.png](screenshots/03_tamil_nadu_feed.png)
-- 38 Tamil Nadu Districts Directory: [04_districts_directory.png](screenshots/04_districts_directory.png)
-- Tirunelveli District Desk (English): [05_district_tirunelveli.png](screenshots/05_district_tirunelveli.png)
-- Tirunelveli District Desk (Tamil): [06_district_tirunelveli_tamil.png](screenshots/06_district_tirunelveli_tamil.png)
-- Article Detail & Traceable Intelligence: [07_article_detail.png](screenshots/07_article_detail.png)
-- Grounded Regional News Map: [08_local_news_map.png](screenshots/08_local_news_map.png)
-- Live News & Source Monitor: [09_live_news_monitor.png](screenshots/09_live_news_monitor.png)
-- Breaking & Developing Events: [10_breaking_developing.png](screenshots/10_breaking_developing.png)
-- Topic Intelligence & Analytics: [11_topic_intelligence.png](screenshots/11_topic_intelligence.png)
-- Emerging Time-Window Trends: [12_emerging_trends.png](screenshots/12_emerging_trends.png)
-- Story Clusters: [13_story_clusters.png](screenshots/13_story_clusters.png)
-- Source Comparison & Verification: [14_source_comparison.png](screenshots/14_source_comparison.png)
-- Alerts & Subscriptions: [15_alerts_subscriptions.png](screenshots/15_alerts_subscriptions.png)
-- Admin Overview & Audit Logs: [16_admin_overview.png](screenshots/16_admin_overview.png)
-- News Source Registry: [17_admin_sources.png](screenshots/17_admin_sources.png)
-- Ingestion Job Monitor: [18_admin_ingestion.png](screenshots/18_admin_ingestion.png)
+### 1. Editorial Front Page (English Edition)
+![CIVIC REGISTER English Front Page](screenshots/01_homepage_english.png)
+
+### 2. Bilingual Tamil Edition (`EN | தமிழ்`)
+![CIVIC REGISTER Tamil Front Page](screenshots/02_homepage_tamil.png)
+
+### 3. Grounded 38-District Tamil Nadu News Map
+![CIVIC REGISTER Tamil Nadu Local News Map](screenshots/08_local_news_map.png)
+
+### 4. Multi-Publisher Story Clustering & Source Comparison
+![CIVIC REGISTER Source Comparison and Timeline](screenshots/14_source_comparison.png)
+
+<details>
+<summary>View all 18 full-HD (1920 × 1080) feature screenshots in <code>screenshots/</code></summary>
+
+- [01_homepage_english.png](screenshots/01_homepage_english.png) — Front Page (English)
+- [02_homepage_tamil.png](screenshots/02_homepage_tamil.png) — Front Page (Tamil `தமிழ்`)
+- [03_tamil_nadu_feed.png](screenshots/03_tamil_nadu_feed.png) — Tamil Nadu Regional Feed
+- [04_districts_directory.png](screenshots/04_districts_directory.png) — 38 Tamil Nadu Districts Directory
+- [05_district_tirunelveli.png](screenshots/05_district_tirunelveli.png) — Tirunelveli District Desk (English)
+- [06_district_tirunelveli_tamil.png](screenshots/06_district_tirunelveli_tamil.png) — Tirunelveli District Desk (Tamil)
+- [07_article_detail.png](screenshots/07_article_detail.png) — Article Detail & Traceable Intelligence
+- [08_local_news_map.png](screenshots/08_local_news_map.png) — Grounded Regional News Map
+- [09_live_news_monitor.png](screenshots/09_live_news_monitor.png) — Live News & SSE Source Monitor
+- [10_breaking_developing.png](screenshots/10_breaking_developing.png) — Breaking & Developing Events
+- [11_topic_intelligence.png](screenshots/11_topic_intelligence.png) — Topic Intelligence & Plotly Charts
+- [12_emerging_trends.png](screenshots/12_emerging_trends.png) — Emerging Time-Window Trends
+- [13_story_clusters.png](screenshots/13_story_clusters.png) — Story Clusters
+- [14_source_comparison.png](screenshots/14_source_comparison.png) — Source Comparison & Verification
+- [15_alerts_subscriptions.png](screenshots/15_alerts_subscriptions.png) — Alerts & Subscriptions
+- [16_admin_overview.png](screenshots/16_admin_overview.png) — Admin Overview & Audit Logs
+- [17_admin_sources.png](screenshots/17_admin_sources.png) — News Source Registry
+- [18_admin_ingestion.png](screenshots/18_admin_ingestion.png) — Ingestion Job Monitor
+
+</details>
 
 ---
 
@@ -163,13 +180,20 @@ PostgreSQL / SQLite (30 Normalized Relational Tables + Alembic Migrations)
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Bootstrap newsroom admin credentials | `editor@civicregister.local` / `ChangeMe123!` |
 | `INGESTION_ENABLED` | Enable background polling worker | `true` |
 | `NEWSAPI_KEY` / `GNEWS_API_KEY` | Optional external news API credentials | Empty (sources remain gracefully inactive) |
+| `LIBRETRANSLATE_URL` / `LIBRETRANSLATE_API_KEY` | Optional self-hosted or licensed LibreTranslate endpoint | Empty (uses cached/native Tamil feeds only) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` | Optional email notification relay | Empty (in-app notifications active) |
 
 ---
 
-## Dataset & API Attribution
+## Dataset, Copyright & Source Attribution
 
-See [data/README.md](data/README.md) for full details on the 38 verified Tamil Nadu districts (`tn.gov.in`) and default public RSS syndication feeds (The Hindu regional/national/topic feeds, BBC News India/World/Tamil, and PIB India).
+**CIVIC REGISTER** is a non-commercial, educational portfolio software project. It **does not claim ownership** of any third-party trademarks, headlines, excerpts, or images, and **does not commit copyrighted news datasets** to this repository (`data/*.db` is git-ignored).
+
+- **Permitted Syndication Only**: Ingests only publicly exposed RSS/Atom feeds (`feedparser`) with truncated excerpts (`allow_full_excerpt=False`), respects `robots.txt` / HTTP status codes (never bypassing paywalls or anti-bot restrictions), and links every story directly back to the original publisher.
+- **Publisher Credits**: Default feed configurations reference publicly available syndication endpoints from **The Hindu**, **BBC News / BBC Tamil**, **News18 Tamil**, **Oneindia Tamil**, and **Press Information Bureau (India)** solely for local aggregation with full publisher attribution. All copyrights and trademarks remain the sole property of their respective owners.
+- **Geographic & Mapping Credits**: Tamil Nadu 38-district directory verified against `tn.gov.in`; map tiles © **OpenStreetMap** contributors; fonts via **Google Fonts** (OFL).
+
+See [ATTRIBUTION.md](ATTRIBUTION.md) and [data/README.md](data/README.md) for full licensing, fair-use, and publisher opt-out/takedown details.
 
 ---
 
@@ -198,7 +222,7 @@ And execute Playwright browser, overlay, and responsive viewport tests via:
 $env:RUN_PLAYWRIGHT="1"
 .\.venv\Scripts\python.exe -m pytest -v
 ```
-All 17 automated tests (16 backend/NLP/ingestion/intelligence/API tests + 1 comprehensive Playwright UI/overlay/6-viewport browser test) pass against isolated test databases and a live local server.
+All 18 automated tests (17 backend/NLP/ingestion/intelligence/API tests + 1 comprehensive Playwright UI/overlay/Tamil-toggle/6-viewport browser test) pass against isolated test databases and a live local server.
 
 ---
 
@@ -239,6 +263,10 @@ All 17 automated tests (16 backend/NLP/ingestion/intelligence/API tests + 1 comp
 
 Full-Stack Python (FastAPI + Streamlit), Relational Schema Design (PostgreSQL + SQLAlchemy + Alembic), RSS/Atom Ingestion Engineering, Applied NLP (scikit-learn TF-IDF, NMF, Cosine Clustering, Time-Window Trend Detection), Geospatial Grounding (Leaflet/OpenStreetMap), Automated Browser Testing (Playwright), and Editorial UI Systems.
 
+## Contributing & Open-Source Acknowledgments
+
+Contributions of verified public RSS feeds, Tamil translations, and NLP improvements are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and [ATTRIBUTION.md](ATTRIBUTION.md) for guidelines and full credits to all external data providers, mapping services, and open-source Python/JavaScript libraries.
+
 ## License
 
-Licensed under the [MIT License](LICENSE).
+Source code licensed under the [MIT License](LICENSE). Third-party news headlines, excerpts, and publisher trademarks remain the intellectual property of their respective publishers.
