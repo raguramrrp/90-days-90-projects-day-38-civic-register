@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -13,7 +14,14 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SHOWCASE_DIR = PROJECT_ROOT / "showcase_screenshots"
 SCREENSHOT_DIR = PROJECT_ROOT / "screenshots"
+MAIN_SCREENSHOTS = (
+    "01_homepage_english.png",
+    "02_homepage_tamil.png",
+    "08_local_news_map.png",
+    "14_source_comparison.png",
+)
 TARGET_WIDTH = 1920
 TARGET_HEIGHT = 1080
 
@@ -47,7 +55,10 @@ def _launch_browser(p):
 
 
 def main() -> None:
+    SHOWCASE_DIR.mkdir(parents=True, exist_ok=True)
     SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    for old_png in SHOWCASE_DIR.glob("*.png"):
+        old_png.unlink()
     for old_png in SCREENSHOT_DIR.glob("*.png"):
         old_png.unlink()
 
@@ -77,7 +88,7 @@ def main() -> None:
             def snap(filename: str, path: str, wait_ms: int = 400) -> None:
                 page.goto(f"{base_url}{path}", wait_until="networkidle")
                 page.wait_for_timeout(wait_ms)
-                page.screenshot(path=str(SCREENSHOT_DIR / filename), full_page=False)
+                page.screenshot(path=str(SHOWCASE_DIR / filename), full_page=False)
 
             # 1. Homepage (English)
             snap("01_homepage_english.png", "/")
@@ -91,7 +102,7 @@ def main() -> None:
             with page.expect_navigation(wait_until="networkidle"):
                 page.locator("#lang-toggle-ta").click()
             page.wait_for_timeout(400)
-            page.screenshot(path=str(SCREENSHOT_DIR / "02_homepage_tamil.png"), full_page=False)
+            page.screenshot(path=str(SHOWCASE_DIR / "02_homepage_tamil.png"), full_page=False)
             snap("06_district_tirunelveli_tamil.png", "/district/tirunelveli")
 
             # Switch back to English for English feature captures
@@ -133,13 +144,15 @@ def main() -> None:
         except subprocess.TimeoutExpired:
             proc.kill()
 
-    # Verify all screenshots are exact 1920x1080 (16:9)
-    files = sorted(SCREENSHOT_DIR.glob("*.png"))
+    # Verify all 18 showcase screenshots are exact 1920x1080 (16:9) and copy the main 4 to screenshots/
+    files = sorted(SHOWCASE_DIR.glob("*.png"))
     assert len(files) == 18, f"Expected 18 screenshots, found {len(files)}"
     for png in files:
         with Image.open(png) as im:
             assert im.size == (TARGET_WIDTH, TARGET_HEIGHT), f"{png.name} has size {im.size}, expected {(TARGET_WIDTH, TARGET_HEIGHT)}"
             print(f"{png.name}: {im.size[0]}x{im.size[1]} ({im.size[0]/im.size[1]:.4f})")
+        if png.name in MAIN_SCREENSHOTS:
+            shutil.copy2(png, SCREENSHOT_DIR / png.name)
 
 
 if __name__ == "__main__":

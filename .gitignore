@@ -26,6 +26,7 @@ debug.log
 test-results/
 playwright-report/
 tests/visual_actual/
+showcase_screenshots/
 *.tmp
 
 # OS & IDE

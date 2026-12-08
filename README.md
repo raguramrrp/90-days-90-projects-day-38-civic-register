@@ -43,30 +43,6 @@ Regional news across Tamil Nadu's 38 districts is fragmented across municipal bu
 ### 4. Multi-Publisher Story Clustering & Source Comparison
 ![CIVIC REGISTER Source Comparison and Timeline](screenshots/14_source_comparison.png)
 
-<details>
-<summary>View all 18 full-HD (1920 × 1080) feature screenshots in <code>screenshots/</code></summary>
-
-- [01_homepage_english.png](screenshots/01_homepage_english.png) — Front Page (English)
-- [02_homepage_tamil.png](screenshots/02_homepage_tamil.png) — Front Page (Tamil `தமிழ்`)
-- [03_tamil_nadu_feed.png](screenshots/03_tamil_nadu_feed.png) — Tamil Nadu Regional Feed
-- [04_districts_directory.png](screenshots/04_districts_directory.png) — 38 Tamil Nadu Districts Directory
-- [05_district_tirunelveli.png](screenshots/05_district_tirunelveli.png) — Tirunelveli District Desk (English)
-- [06_district_tirunelveli_tamil.png](screenshots/06_district_tirunelveli_tamil.png) — Tirunelveli District Desk (Tamil)
-- [07_article_detail.png](screenshots/07_article_detail.png) — Article Detail & Traceable Intelligence
-- [08_local_news_map.png](screenshots/08_local_news_map.png) — Grounded Regional News Map
-- [09_live_news_monitor.png](screenshots/09_live_news_monitor.png) — Live News & SSE Source Monitor
-- [10_breaking_developing.png](screenshots/10_breaking_developing.png) — Breaking & Developing Events
-- [11_topic_intelligence.png](screenshots/11_topic_intelligence.png) — Topic Intelligence & Plotly Charts
-- [12_emerging_trends.png](screenshots/12_emerging_trends.png) — Emerging Time-Window Trends
-- [13_story_clusters.png](screenshots/13_story_clusters.png) — Story Clusters
-- [14_source_comparison.png](screenshots/14_source_comparison.png) — Source Comparison & Verification
-- [15_alerts_subscriptions.png](screenshots/15_alerts_subscriptions.png) — Alerts & Subscriptions
-- [16_admin_overview.png](screenshots/16_admin_overview.png) — Admin Overview & Audit Logs
-- [17_admin_sources.png](screenshots/17_admin_sources.png) — News Source Registry
-- [18_admin_ingestion.png](screenshots/18_admin_ingestion.png) — Ingestion Job Monitor
-
-</details>
-
 ---
 
 ## Architecture Overview
