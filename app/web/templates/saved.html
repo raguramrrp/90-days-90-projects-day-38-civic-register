@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Saved Articles — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ t.saved_kicker }}</div>
+    <h1 class="cr-page-title">{{ t.saved_articles }}</h1>
+  </div>
+</div>
+
+{% if not current_user %}
+<div class="cr-empty-state">
+  <h2 style="font-family:var(--font-serif); margin-top:0;">Sign In to Access Saved Articles</h2>
+  <p style="margin-bottom:14px;">Sign in with your reader or editor account to bookmark stories across editions.</p>
+  <button type="button" class="cr-btn" data-open-modal="auth-modal">Sign In</button>
+</div>
+{% elif items %}
+<div class="cr-grid-3">
+  {% for item in items %}
+  <article class="cr-feed-card">
+    <a href="/article/{{ item.id }}">
+      <img src="{{ item.image_url }}" alt="{{ item.title }}" onerror="this.onerror=null;this.src='{{ item.fallback_image }}';" />
+    </a>
+    <div class="cr-feed-card-body">
+      <span class="cr-badge" style="align-self:flex-start;">{{ item.category }}</span>
+      <h2 class="cr-feed-card-title"><a href="/article/{{ item.id }}">{{ item.title }}</a></h2>
+      <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted);">
+        <span>{{ item.publisher }}</span>
+        <button type="button" class="cr-btn cr-btn-secondary" style="padding:4px 8px;" onclick="removeSaved({{ item.id }})">Remove</button>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="cr-empty-state">You have no saved articles yet. Open any story and click <strong>Save Article</strong>.</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function removeSaved(id) {
+  await fetch(`/api/articles/${id}/save`, { method: "POST" });
+  window.location.reload();
+}
+</script>
+{% endblock %}

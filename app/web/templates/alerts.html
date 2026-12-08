@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Alerts & Subscriptions — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ t.alerts_kicker }}</div>
+    <h1 class="cr-page-title">{{ t.alerts_subs }}</h1>
+  </div>
+  {% if current_user %}
+  <button type="button" class="cr-btn cr-btn-secondary" onclick="requestBrowserNotifs()">Enable Browser Notifications</button>
+  {% endif %}
+</div>
+
+{% if not current_user %}
+<div class="cr-empty-state">
+  <h2 style="font-family:var(--font-serif); margin-top:0;">Sign In to Manage Subscriptions</h2>
+  <p style="margin-bottom:14px;">Subscribe to Tamil Nadu districts, cities, topics, keywords, and developing stories without duplicate cluster alerts.</p>
+  <button type="button" class="cr-btn" data-open-modal="auth-modal">Sign In</button>
+</div>
+{% else %}
+<div class="cr-grid-2" style="align-items:start;">
+  <div>
+    <div class="cr-panel">
+      <h2 class="cr-col-heading">Add Subscription</h2>
+      <hr class="cr-gold-rule" />
+      <form id="sub-create-form" style="display:flex; gap:10px; flex-wrap:wrap;">
+        <select class="cr-select" name="subscription_type" id="sub-type">
+          <option value="district">District</option>
+          <option value="category">Category</option>
+          <option value="keyword">Keyword</option>
+          <option value="topic">Topic</option>
+          <option value="city">City</option>
+          <option value="developing_story">Developing Story</option>
+        </select>
+        <input class="cr-input" name="target_value" id="sub-target" placeholder="e.g. tirunelveli, monsoon, education" style="flex:1; min-width:180px;" required />
+        <button type="submit" class="cr-btn">Subscribe</button>
+      </form>
+    </div>
+
+    <div class="cr-panel">
+      <h2 class="cr-col-heading">Active Subscriptions</h2>
+      <hr class="cr-gold-rule" />
+      {% if subscriptions %}
+      <div class="cr-table-wrap">
+        <table class="cr-table">
+          <thead><tr><th>Type</th><th>Target</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for s in subscriptions %}
+            <tr>
+              <td><span class="cr-badge">{{ s.subscription_type }}</span></td>
+              <td>{{ s.target_value }}</td>
+              <td><button type="button" class="cr-btn cr-btn-secondary" style="padding:4px 10px;" onclick="deleteSub({{ s.id }})">Remove</button></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p style="font-size:13px; color:var(--text-muted); margin:0;">No active subscriptions yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Notification Inbox</h2>
+    <hr class="cr-gold-rule" />
+    {% if notifications %}
+      {% for n in notifications %}
+      <div style="padding:10px 0; border-bottom:1px solid var(--divider-light);">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <a href="{{ '/article/' ~ n.article_id if n.article_id else '#' }}" style="font-weight:700;">{{ n.title }}</a>
+          {% if not n.is_read %}
+          <button type="button" class="cr-btn cr-btn-secondary" style="padding:2px 8px; font-size:11px;" onclick="markRead({{ n.id }})">Mark Read</button>
+          {% endif %}
+        </div>
+        <div class="cr-item-meta">{{ n.message }} &bull; {{ n.created_at.strftime('%b %d, %H:%M') }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="font-size:13px; color:var(--text-muted); margin:0;">No notifications delivered yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const subForm = document.getElementById("sub-create-form");
+if (subForm) {
+  subForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const resp = await fetch("/api/alerts/subscriptions", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        subscription_type: document.getElementById("sub-type").value,
+        target_value: document.getElementById("sub-target").value
+      })
+    });
+    if (resp.ok) window.location.reload();
+    else window.showToast("Could not save subscription.");
+  });
+}
+async function deleteSub(id) {
+  await fetch(`/api/alerts/subscriptions/${id}`, { method: "DELETE" });
+  window.location.reload();
+}
+async function markRead(id) {
+  await fetch(`/api/alerts/notifications/${id}/read`, { method: "POST" });
+  window.location.reload();
+}
+async function requestBrowserNotifs() {
+  if (!("Notification" in window)) {
+    window.showToast("Browser notifications are not supported here.");
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  window.showToast("Browser notification permission: " + perm);
+}
+</script>
+{% endblock %}

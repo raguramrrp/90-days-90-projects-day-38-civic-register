@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ district_display_name }} — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ zone_display_name }} &bull; {{ district.canonical_code }} &bull; {{ district.name if ui_lang == 'ta' else district.tamil_name }}</div>
+    <h1 class="cr-page-title">{{ district_display_name }} {{ t.district_news_suffix }}</h1>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <select class="cr-select" aria-label="Switch district" onchange="if(this.value) window.location.href='/district/' + this.value;">
+      {% for d in nav_districts %}
+      <option value="{{ d.slug }}" {% if d.slug == district.slug %}selected{% endif %}>{{ d.tamil_name if (ui_lang == 'ta' and d.tamil_name) else d.name }}</option>
+      {% endfor %}
+    </select>
+    <a href="/map?district={{ district.slug }}" class="cr-btn cr-btn-secondary">{{ t.view_on_map }}</a>
+    {% if current_user %}
+    <button type="button" class="cr-btn cr-btn-gold" onclick="subscribeDistrict('{{ district.slug }}')">{{ t.subscribe_to }} {{ district_display_name }}</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cr-filter-bar">
+  <a href="/district/{{ district.slug }}" class="cr-btn {% if not selected_cat %}cr-btn-gold{% else %}cr-btn-secondary{% endif %}">{{ t.all_updates }}</a>
+  {% for cat_slug, cat_label in [('weather', t['cat_weather']), ('transport', t.traffic_transport), ('politics', t.govt_announcements), ('infrastructure', t.civic_infra), ('education', t['cat_education']), ('business', t['cat_business'])] %}
+  <a href="/district/{{ district.slug }}?category={{ cat_slug }}" class="cr-btn {% if selected_cat == cat_slug %}cr-btn-gold{% else %}cr-btn-secondary{% endif %}">{{ cat_label }}</a>
+  {% endfor %}
+</div>
+
+<div class="cr-grid-2" style="grid-template-columns: 2fr 1fr;">
+  <div>
+    {% if result["items"] %}
+      {% for item in result["items"] %}
+      <article class="cr-panel" style="display:flex; gap:16px;">
+        <a href="/article/{{ item.id }}" style="flex-shrink:0;">
+          <img src="{{ item.image_url }}" alt="{{ item.title }}" style="width:180px; height:115px; object-fit:cover;" onerror="this.onerror=null;this.src='{{ item.fallback_image }}';" />
+        </a>
+        <div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
+            <span class="cr-badge">{{ item.category }}</span>
+            <span class="cr-badge cr-badge-green">{{ item.location_precision_label }}</span>
+            {% if item.is_translated %}
+            <span class="cr-badge" style="background:var(--bg-cream);">{{ t.translated_badge }}</span>
+            {% endif %}
+            <span class="cr-item-meta" style="margin:0;">{{ item.relative_time }}</span>
+          </div>
+          <h2 style="margin:0 0 6px; font-family:var(--font-serif); font-size:18px;">
+            <a href="/article/{{ item.id }}">{{ item.title }}</a>
+          </h2>
+          <p style="margin:0 0 8px; font-size:13.5px; color:var(--text-secondary);">{{ item.excerpt[:180] }}</p>
+          <span style="font-size:12px; color:var(--text-muted);">{{ t.source_label }}: {{ item.publisher }}</span>
+        </div>
+      </article>
+      {% endfor %}
+    {% else %}
+      <div class="cr-empty-state">
+        <h2 style="font-family:var(--font-serif); margin-top:0;">{{ t.no_confirmed_district }} {{ district_display_name }}</h2>
+        <p>{{ t.no_confirmed_district_desc }} <a href="/tamil-nadu" style="text-decoration:underline;">{{ t.nav_tamil_nadu }}</a></p>
+      </div>
+    {% endif %}
+  </div>
+
+  <aside>
+    <div class="cr-panel">
+      <h3 class="cr-col-heading">{{ t.district_profile }}</h3>
+      <hr class="cr-gold-rule" />
+      <p style="font-size:13.5px; margin:6px 0;"><strong>{{ t.headquarters }}:</strong> {{ district.tamil_name if (ui_lang == 'ta' and district.headquarters == district.name and district.tamil_name) else district.headquarters }}</p>
+      <p style="font-size:13.5px; margin:6px 0;"><strong>{{ t.coordinates }}:</strong> {{ "%.4f"|format(district.latitude) }}&deg; N, {{ "%.4f"|format(district.longitude) }}&deg; E</p>
+      <p style="font-size:13.5px; margin:6px 0;"><strong>{{ t.known_aliases }}:</strong> {{ district.aliases | join(', ') }}</p>
+    </div>
+
+    <div class="cr-panel">
+      <h3 class="cr-col-heading">{{ t.emerging_terms_in }} {{ district_display_name }}</h3>
+      <hr class="cr-gold-rule" />
+      {% if district_keywords %}
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          {% for kw, cnt in district_keywords %}
+          <span class="cr-badge">{{ kw }} ({{ cnt }})</span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size:13px; color:var(--text-muted); margin:0;">{{ t.no_district_terms }}</p>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function subscribeDistrict(slug) {
+  const resp = await fetch("/api/alerts/subscriptions", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({subscription_type: "district", target_value: slug})
+  });
+  if (resp.ok) window.showToast("Subscribed to " + slug + " alerts.");
+  else window.showToast("Sign in required to save subscriptions.");
+}
+</script>
+{% endblock %}

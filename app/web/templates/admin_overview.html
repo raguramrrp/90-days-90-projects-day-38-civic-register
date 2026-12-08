@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Admin Overview & Intelligence Reports — CIVIC REGISTER{% endblock %}
+
+{% block head_extra %}
+<script src="/static/vendor/plotly.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">Editorial Administration &amp; System Intelligence</div>
+    <h1 class="cr-page-title">Admin Overview &amp; Reports</h1>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="/admin/sources" class="cr-btn">Sources</a>
+    <a href="/admin/ingestion" class="cr-btn cr-btn-secondary">Ingestion Monitor</a>
+    <a href="/admin/nlp" class="cr-btn cr-btn-secondary">NLP &amp; Clusters</a>
+    <a href="/settings" class="cr-btn cr-btn-secondary">Settings</a>
+  </div>
+</div>
+
+{% if not is_admin %}
+<div class="cr-empty-state">
+  <h2 style="font-family:var(--font-serif); margin-top:0;">Administrator Sign-In Required</h2>
+  <p>Sign in with an administrator or editor account to modify sources, retry ingestion jobs, or inspect audit logs.</p>
+  <button type="button" class="cr-btn" data-open-modal="auth-modal">Sign In as Administrator</button>
+</div>
+{% else %}
+<div class="cr-grid-4" style="margin-bottom:20px;">
+  <div class="cr-panel"><div class="cr-item-meta" style="margin:0;">Indexed Articles</div><div style="font-size:24px; font-weight:700; color:var(--green-deep);">{{ stats.articles }}</div></div>
+  <div class="cr-panel"><div class="cr-item-meta" style="margin:0;">Enabled Sources</div><div style="font-size:24px; font-weight:700; color:var(--green-deep);">{{ stats.enabled_sources }}</div></div>
+  <div class="cr-panel"><div class="cr-item-meta" style="margin:0;">Story Clusters</div><div style="font-size:24px; font-weight:700; color:var(--green-deep);">{{ stats.clusters }}</div></div>
+  <div class="cr-panel"><div class="cr-item-meta" style="margin:0;">TN Districts Covered</div><div style="font-size:24px; font-weight:700; color:var(--green-deep);">{{ stats.districts_covered }} / 38</div></div>
+</div>
+
+<div class="cr-grid-2" style="margin-bottom:20px;">
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Publisher Volume</h2>
+    <hr class="cr-gold-rule" />
+    <div id="admin-source-chart" style="height:250px;"></div>
+  </div>
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Geographic Scope &amp; Language</h2>
+    <hr class="cr-gold-rule" />
+    <div id="admin-scope-chart" style="height:250px;"></div>
+  </div>
+</div>
+
+<div class="cr-panel">
+  <h2 class="cr-col-heading">Recent Administrative Audit Logs</h2>
+  <hr class="cr-gold-rule" />
+  <div class="cr-table-wrap">
+    <table class="cr-table">
+      <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in audit_logs %}
+        <tr>
+          <td style="white-space:nowrap;">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>{{ log.actor_email }}</td>
+          <td><span class="cr-badge">{{ log.action }}</span></td>
+          <td>{{ log.target_type }}:{{ log.target_id }}</td>
+          <td style="font-size:12px;">{{ log.details }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">No administrative changes logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if is_admin %}
+<script>
+(async function () {
+  if (typeof Plotly === "undefined") return;
+  const resp = await fetch("/api/intelligence/overview");
+  if (!resp.ok) return;
+  const data = await resp.json();
+  if (data.by_source.length) {
+    Plotly.newPlot("admin-source-chart", [{
+      x: data.by_source.map(s => s.count),
+      y: data.by_source.map(s => s.label),
+      type: "bar",
+      orientation: "h",
+      marker: { color: "#174A38" }
+    }], { margin: { t: 10, l: 160, r: 10, b: 30 }, paper_bgcolor: "#FFFFFF", plot_bgcolor: "#FAF8F1" }, { displayModeBar: false });
+  }
+  if (data.by_scope.length) {
+    Plotly.newPlot("admin-scope-chart", [{
+      labels: data.by_scope.map(s => s.label),
+      values: data.by_scope.map(s => s.count),
+      type: "pie",
+      marker: { colors: ["#174A38", "#D8B45A", "#103A2C"] }
+    }], { margin: { t: 10, l: 10, r: 10, b: 10 }, paper_bgcolor: "#FFFFFF" }, { displayModeBar: false });
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

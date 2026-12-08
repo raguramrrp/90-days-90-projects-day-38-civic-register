@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Live News Monitor — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ t.live_kicker }}</div>
+    <h1 class="cr-page-title">{{ t.live_title }}</h1>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <label style="font-size:13px;">
+      <select id="live-interval-select" class="cr-select">
+        <option value="0">Manual / SSE</option>
+        <option value="30000">30s</option>
+        <option value="60000" selected>60s</option>
+        <option value="300000">5m</option>
+      </select>
+    </label>
+    <button id="live-refresh-btn" type="button" class="cr-btn">{{ t.fetch_updates_now }}</button>
+    <span id="sse-status" class="cr-badge">SSE&hellip;</span>
+  </div>
+</div>
+
+<div class="cr-grid-2" style="grid-template-columns: 1.7fr 1fr; align-items:start;">
+  <div>
+    <div class="cr-panel">
+      <h2 class="cr-col-heading">{{ t.incoming_dispatches }}</h2>
+      <hr class="cr-gold-rule" />
+      <div id="live-articles-list">
+        {% if feed.articles %}
+          {% for a in feed.articles %}
+          <div style="padding:10px 0; border-bottom:1px solid var(--divider-light);">
+            <div style="display:flex; justify-content:space-between; gap:8px;">
+              <span class="cr-badge">{{ a.category }}</span>
+              <span style="font-size:11.5px; color:var(--text-muted);">{{ a.event_status.replace('_', ' ')|upper }}</span>
+            </div>
+            <h3 style="font-family:var(--font-serif); font-size:16px; margin:6px 0 4px;">
+              <a href="/article/{{ a.id }}">{{ a.title }}</a>
+            </h3>
+            <div style="font-size:12px; color:var(--text-secondary);">
+              <strong>{{ a.publisher }}</strong> ({{ a.location_label }}) &bull;
+              Published: {{ a.published_at_str }} &bull;
+              Ingested: {{ a.ingested_at_str }} &bull;
+              Verified: {{ a.verified_at_str }}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p style="color:var(--text-muted);">No live articles ingested yet. Click "Fetch Updates Now" to poll enabled RSS sources.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="cr-panel">
+      <h2 class="cr-col-heading">{{ t.developing_stories }}</h2>
+      <hr class="cr-gold-rule" />
+      {% if feed.developing %}
+        {% for d in feed.developing %}
+        <div style="padding:8px 0; border-bottom:1px solid var(--divider-light);">
+          <a href="/compare/{{ d.id }}" style="font-weight:600; font-size:13.5px;">{{ d.headline }}</a>
+          <div style="font-size:12px; color:var(--text-muted);">{{ d.source_count }} source(s) &bull; {{ d.last_updated_at }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="font-size:13px; color:var(--text-muted); margin:0;">No developing stories flagged.</p>
+      {% endif %}
+    </div>
+
+    <div class="cr-panel">
+      <h2 class="cr-col-heading">{{ t.source_health }}</h2>
+      <hr class="cr-gold-rule" />
+      <div class="cr-table-wrap">
+        <table class="cr-table">
+          <thead>
+            <tr><th>Source</th><th>Status</th><th>Last Sync</th></tr>
+          </thead>
+          <tbody>
+            {% for s in feed.sources %}
+            <tr>
+              <td>{{ s.name }}</td>
+              <td>
+                {% if s.requires_credential and not s.is_enabled %}
+                <span class="cr-badge">Unconfigured</span>
+                {% elif s.last_error %}
+                <span class="cr-badge cr-badge-danger" title="{{ s.last_error }}">Error</span>
+                {% elif s.is_enabled %}
+                <span class="cr-badge cr-badge-green">Active</span>
+                {% else %}
+                <span class="cr-badge">Disabled</span>
+                {% endif %}
+              </td>
+              <td style="font-size:12px;">{{ s.last_successful_fetch or 'Never' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const sseBadge = document.getElementById("sse-status");
+  const refreshBtn = document.getElementById("live-refresh-btn");
+  const intervalSel = document.getElementById("live-interval-select");
+  let timerId = null;
+
+  async function refreshFeedOnly() {
+    const resp = await fetch("/api/live/feed");
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const list = document.getElementById("live-articles-list");
+    if (!data.articles.length) return;
+    list.innerHTML = data.articles.map((a) => `
+      <div style="padding:10px 0; border-bottom:1px solid var(--divider-light);">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <span class="cr-badge">${a.category}</span>
+          <span style="font-size:11.5px; color:var(--text-muted);">${a.event_status.replace('_', ' ').toUpperCase()}</span>
+        </div>
+        <h3 style="font-family:var(--font-serif); font-size:16px; margin:6px 0 4px;">
+          <a href="/article/${a.id}">${a.title}</a>
+        </h3>
+        <div style="font-size:12px; color:var(--text-secondary);">
+          <strong>${a.publisher}</strong> (${a.location_label}) &bull;
+          Published: ${a.published_at_str} &bull; Ingested: ${a.ingested_at_str} &bull; Verified: ${a.verified_at_str}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  refreshBtn.addEventListener("click", async () => {
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = "Polling sources...";
+    try {
+      const resp = await fetch("/api/live/refresh", { method: "POST" });
+      const res = await resp.json();
+      window.showToast(`Checked ${res.sources_checked} sources; ingested ${res.inserted_total} new article(s).`);
+      await refreshFeedOnly();
+    } catch (_e) {
+      window.showToast("Refresh failed — inspect source logs.");
+    } finally {
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "Fetch Updates Now";
+    }
+  });
+
+  function setupTimer() {
+    if (timerId) clearInterval(timerId);
+    const ms = parseInt(intervalSel.value, 10);
+    if (ms > 0) timerId = setInterval(refreshFeedOnly, ms);
+  }
+  intervalSel.addEventListener("change", setupTimer);
+  setupTimer();
+
+  if (window.EventSource) {
+    const es = new EventSource("/api/live/stream");
+    es.addEventListener("connected", () => {
+      sseBadge.textContent = "SSE Connected";
+      sseBadge.className = "cr-badge cr-badge-green";
+    });
+    es.addEventListener("new_articles", (ev) => {
+      const payload = JSON.parse(ev.data);
+      window.showToast(`${payload.data.source}: ${payload.data.inserted} new dispatch(es)`);
+      refreshFeedOnly();
+    });
+    es.onerror = () => {
+      sseBadge.textContent = "SSE Reconnecting";
+      sseBadge.className = "cr-badge";
+    };
+  }
+})();
+</script>
+{% endblock %}

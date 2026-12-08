@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Emerging Trends — CIVIC REGISTER{% endblock %}
+
+{% block head_extra %}
+<script src="/static/vendor/plotly.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ t.trends_kicker }}</div>
+    <h1 class="cr-page-title">{{ t.trends_title }}</h1>
+  </div>
+</div>
+
+<form class="cr-filter-bar" method="get" action="/trends">
+  <label style="font-size:13px;">Window:
+    <select class="cr-select" name="window">
+      {% for w in ['15m', '1h', '6h', '24h', '7d', '30d'] %}
+      <option value="{{ w }}" {% if window == w %}selected{% endif %}>{{ w }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label style="font-size:13px;">Geography:
+    <select class="cr-select" name="geo">
+      <option value="all" {% if geo == 'all' %}selected{% endif %}>All Regions</option>
+      <option value="tamil_nadu" {% if geo == 'tamil_nadu' %}selected{% endif %}>Tamil Nadu</option>
+      <option value="india" {% if geo == 'india' %}selected{% endif %}>India</option>
+      <option value="world" {% if geo == 'world' %}selected{% endif %}>World</option>
+    </select>
+  </label>
+  <button type="submit" class="cr-btn">Apply Window</button>
+</form>
+
+<div class="cr-panel" style="font-size:13px; color:var(--text-secondary);">
+  <strong>Trend Methodology:</strong> Growth rate is computed strictly from database <code>published_at</code> counts: <code>(current_window_count - prior_window_count) / max(prior_window_count, 1)</code>. Topics are marked <em>Emerging</em> only when frequency accelerates over the immediately preceding baseline window.
+</div>
+
+{% if trends %}
+<div class="cr-panel">
+  <div id="trend-chart" style="height:260px;"></div>
+</div>
+<div class="cr-panel cr-table-wrap">
+  <table class="cr-table">
+    <thead>
+      <tr>
+        <th>Topic Term</th>
+        <th>Status</th>
+        <th>Current ({{ window }})</th>
+        <th>Prior ({{ window }})</th>
+        <th>Growth Rate</th>
+        <th>Districts</th>
+        <th>Publishers</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in trends %}
+      <tr>
+        <td><a href="/search?q={{ t.topic_term|urlencode }}" style="font-weight:700; color:var(--green-deep);">{{ t.topic_term }}</a></td>
+        <td>{% if t.is_emerging %}<span class="cr-badge">Emerging</span>{% else %}<span class="cr-badge cr-badge-green">Steady</span>{% endif %}</td>
+        <td>{{ t.article_count }}</td>
+        <td>{{ t.previous_count }}</td>
+        <td>{{ "%+.1f"|format(t.growth_rate * 100) }}%</td>
+        <td>{{ t.geographic_spread }}</td>
+        <td>{{ t.publisher_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="cr-empty-state">No trend records computed for this window and region yet.</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const trendsData = {{ trends_json | safe }};
+  if (typeof Plotly === "undefined" || !trendsData.length) return;
+  Plotly.newPlot("trend-chart", [{
+    x: trendsData.map(t => t.topic_term),
+    y: trendsData.map(t => t.article_count),
+    name: "Current Window",
+    type: "bar",
+    marker: { color: "#174A38" }
+  }, {
+    x: trendsData.map(t => t.topic_term),
+    y: trendsData.map(t => t.previous_count),
+    name: "Prior Window",
+    type: "bar",
+    marker: { color: "#D8B45A" }
+  }], { barmode: "group", margin: { t: 10, l: 40, r: 10, b: 60 }, paper_bgcolor: "#FFFFFF", plot_bgcolor: "#FAF8F1" }, { displayModeBar: false });
+})();
+</script>
+{% endblock %}

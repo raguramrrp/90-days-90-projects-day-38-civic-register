@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ t.not_found_title }} — CIVIC REGISTER{% endblock %}
+{% block content %}
+<section class="cr-empty-state" style="margin-top:28px;">
+  <div class="cr-page-kicker">HTTP 404</div>
+  <h1 class="cr-page-title">{{ t.not_found_title }}</h1>
+  <p style="margin:10px auto 18px; max-width:460px;">
+    {{ t.not_found_desc }}
+  </p>
+  <a href="/" class="cr-btn">{{ t.return_home }}</a>
+</section>
+{% endblock %}

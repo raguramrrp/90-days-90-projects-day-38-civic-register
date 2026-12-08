@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}System Settings — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">Configuration &amp; Environment</div>
+    <h1 class="cr-page-title">System Settings &amp; Credential Status</h1>
+  </div>
+  <a href="/admin" class="cr-btn cr-btn-secondary">Back to Admin Overview</a>
+</div>
+
+<div class="cr-grid-2">
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Runtime &amp; Database</h2>
+    <hr class="cr-gold-rule" />
+    <p><strong>Database Dialect:</strong> {{ db_dialect }}</p>
+    <p><strong>Background Ingestion Worker:</strong> {{ 'Enabled' if settings.ingestion_enabled else 'Disabled' }}</p>
+    <p><strong>Default Poll Interval:</strong> {{ settings.ingestion_default_interval_minutes }} minutes</p>
+    <p><strong>HTTP Timeout:</strong> {{ settings.ingestion_request_timeout_seconds }} seconds</p>
+  </div>
+
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">External Integration Credentials</h2>
+    <hr class="cr-gold-rule" />
+    <p><strong>NewsAPI (<code>NEWSAPI_KEY</code>):</strong>
+      {% if settings.newsapi_key %}<span class="cr-badge cr-badge-green">Configured</span>{% else %}<span class="cr-badge">Not Configured</span>{% endif %}
+    </p>
+    <p><strong>GNews API (<code>GNEWS_API_KEY</code>):</strong>
+      {% if settings.gnews_api_key %}<span class="cr-badge cr-badge-green">Configured</span>{% else %}<span class="cr-badge">Not Configured</span>{% endif %}
+    </p>
+    <p><strong>SMTP Email Alerts (<code>SMTP_HOST</code>):</strong>
+      {% if settings.smtp_host %}<span class="cr-badge cr-badge-green">Configured</span>{% else %}<span class="cr-badge">Not Configured</span>{% endif %}
+    </p>
+  </div>
+</div>
+{% endblock %}

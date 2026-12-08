@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Tamil Nadu Local News Map — CIVIC REGISTER{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ t.map_kicker }}</div>
+    <h1 class="cr-page-title">{{ t.map_title }}</h1>
+  </div>
+  <div id="unlocated-note" style="font-size:13px; color:var(--text-secondary);"></div>
+</div>
+
+<div class="cr-filter-bar">
+  <select id="map-district-filter" class="cr-select" aria-label="Filter map by district">
+    <option value="all">{{ t.all_districts_opt }}</option>
+    {% for d in nav_districts %}
+    <option value="{{ d.slug }}" {% if selected_district == d.slug %}selected{% endif %}>{{ d.tamil_name if (ui_lang == 'ta' and d.tamil_name) else d.name }}</option>
+    {% endfor %}
+  </select>
+  <select id="map-category-filter" class="cr-select" aria-label="Filter map by category">
+    <option value="all">{{ t.all_updates }}</option>
+    {% for c in categories %}
+    <option value="{{ c.slug }}">{{ t['cat_' ~ c.slug] if ('cat_' ~ c.slug) in t else c.name }}</option>
+    {% endfor %}
+  </select>
+  <select id="map-time-filter" class="cr-select" aria-label="Filter map by time window">
+    <option value="24">24h</option>
+    <option value="72">3d</option>
+    <option value="168" selected>7d</option>
+    <option value="720">30d</option>
+  </select>
+  <button id="map-apply-btn" type="button" class="cr-btn">{{ t.update_map }}</button>
+</div>
+
+<div class="cr-grid-2" style="grid-template-columns: 2fr 1fr; align-items:start;">
+  <div>
+    <div id="tn-news-map"></div>
+    <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">
+      {{ t.no_confirmed_district_desc }}
+    </p>
+  </div>
+  <aside class="cr-panel" style="max-height:560px; overflow-y:auto;">
+    <h2 class="cr-col-heading">{{ t.district_coverage_counts }}</h2>
+    <hr class="cr-gold-rule" />
+    <div id="map-district-list"></div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+(function () {
+  const mapEl = document.getElementById("tn-news-map");
+  if (typeof L === "undefined") {
+    mapEl.innerHTML = "<div class='cr-empty-state'>Leaflet map tiles require internet access; district counts are shown on the right.</div>";
+  }
+
+  let map = null;
+  let clusterLayer = null;
+  let districtCircles = null;
+
+  if (typeof L !== "undefined") {
+    map = L.map("tn-news-map").setView([10.85, 78.65], 7);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 18
+    }).addTo(map);
+    clusterLayer = typeof L.markerClusterGroup === "function" ? L.markerClusterGroup() : L.layerGroup();
+    districtCircles = L.layerGroup().addTo(map);
+    map.addLayer(clusterLayer);
+  }
+
+  function renderOfflineCoordinateMap(districtSummary) {
+    // Grounded lat/lon projection for Tamil Nadu bounds: lat [8.0..13.5], lon [76.2..80.4]
+    const w = 720, h = 520, pad = 34;
+    const projX = (lon) => pad + ((lon - 76.1) / (80.5 - 76.1)) * (w - pad * 2);
+    const projY = (lat) => h - pad - ((lat - 7.9) / (13.6 - 7.9)) * (h - pad * 2);
+
+    const nodes = districtSummary.map((d) => {
+      const x = projX(d.longitude).toFixed(1);
+      const y = projY(d.latitude).toFixed(1);
+      const r = d.count > 0 ? Math.min(18, 6 + Math.sqrt(d.count) * 2.2) : 4.5;
+      const fill = d.developing > 0 ? "#E7BD54" : (d.count > 0 ? "#174A38" : "#DAD6CB");
+      const stroke = d.count > 0 ? "#103A2C" : "#999999";
+      return `
+        <g class="tn-svg-node" style="cursor:pointer;" onclick="window.location.href='/district/${d.slug}'">
+          <circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="${fill}" fill-opacity="0.82" stroke="${stroke}" stroke-width="1.5">
+            <title>${d.name}: ${d.count} grounded article(s)</title>
+          </circle>
+          ${d.count >= 5 ? `<text x="${parseFloat(x) + r + 4}" y="${parseFloat(y) + 4}" font-size="11" font-family="Inter, sans-serif" fill="#171717" font-weight="600">${d.name} (${d.count})</text>` : ''}
+        </g>
+      `;
+    }).join("");
+
+    mapEl.innerHTML = `
+      <div style="background:#FAF8F1; height:100%; display:flex; flex-direction:column;">
+        <div style="padding:8px 12px; font-size:12px; color:#555; border-bottom:1px solid #DAD6CB; background:#FFFFFF;">
+          Tamil Nadu Grounded Coordinate Map (38 Districts &bull; Click any district pin to open its regional desk)
+        </div>
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:100%; flex:1; background:#F6F2E7;">
+          ${nodes}
+        </svg>
+      </div>
+    `;
+  }
+
+  async function loadMapData() {
+    const dist = document.getElementById("map-district-filter").value;
+    const cat = document.getElementById("map-category-filter").value;
+    const hours = document.getElementById("map-time-filter").value;
+    const resp = await fetch(`/api/map/markers?district=${encodeURIComponent(dist)}&category=${encodeURIComponent(cat)}&hours=${hours}`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+
+    document.getElementById("unlocated-note").textContent =
+      `${data.markers.length} grounded pin(s) | ${data.unlocated_tn_count} unlocated state-level TN report(s)`;
+
+    const listEl = document.getElementById("map-district-list");
+    listEl.innerHTML = data.district_summary.map((d) => `
+      <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--divider-light); font-size:13px;">
+        <a href="/district/${d.slug}" style="font-weight:600; color:var(--green-deep);">${d.name}</a>
+        <span>${d.count} ${d.developing ? `<span class="cr-badge cr-badge-danger">${d.developing} dev</span>` : ''}</span>
+      </div>
+    `).join("");
+
+    if (!map) {
+      renderOfflineCoordinateMap(data.district_summary);
+      return;
+    }
+    clusterLayer.clearLayers();
+    districtCircles.clearLayers();
+
+    data.district_summary.forEach((d) => {
+      if (d.count > 0) {
+        const circle = L.circleMarker([d.latitude, d.longitude], {
+          radius: Math.min(18, 6 + d.count * 2),
+          color: d.developing > 0 ? "#9B2C2C" : "#174A38",
+          fillColor: d.developing > 0 ? "#E7BD54" : "#174A38",
+          fillOpacity: 0.35,
+          weight: 1.5
+        }).bindPopup(`<strong>${d.name}</strong><br/>${d.count} article(s)<br/><a href="/district/${d.slug}">Open District Feed &rarr;</a>`);
+        districtCircles.addLayer(circle);
+      }
+    });
+
+    data.markers.forEach((m) => {
+      const marker = L.marker([m.latitude, m.longitude]).bindPopup(`
+        <div style="max-width:230px; font-family:Inter, sans-serif;">
+          <div style="font-size:11px; font-weight:700; color:#174A38;">${m.district}${m.city ? ' &bull; ' + m.city : ''}</div>
+          <div style="font-weight:700; margin:4px 0;"><a href="/article/${m.article_id}">${m.title}</a></div>
+          <div style="font-size:11px; color:#555;">${m.publisher} &bull; ${m.published_at} (${m.precision})</div>
+        </div>
+      `);
+      clusterLayer.addLayer(marker);
+    });
+  }
+
+  document.getElementById("map-apply-btn").addEventListener("click", loadMapData);
+  loadMapData();
+})();
+</script>
+{% endblock %}

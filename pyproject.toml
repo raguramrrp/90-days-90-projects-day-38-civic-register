@@ -1,0 +1,11 @@
+[project]
+name = "civic-register"
+version = "1.0.0"
+description = "CIVIC REGISTER — State, National & Global News Intelligence Platform"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q --tb=short"

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Ingestion Monitoring — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">Administration &bull; Worker Telemetry</div>
+    <h1 class="cr-page-title">Ingestion Job Monitoring</h1>
+  </div>
+  <a href="/admin" class="cr-btn cr-btn-secondary">Back to Admin Overview</a>
+</div>
+
+{% if not is_admin %}
+<div class="cr-empty-state">
+  <p>Administrator access required to view and retry ingestion jobs.</p>
+  <button type="button" class="cr-btn" data-open-modal="auth-modal">Sign In</button>
+</div>
+{% else %}
+<div class="cr-panel cr-table-wrap">
+  <h2 class="cr-col-heading">Recent Ingestion Jobs</h2>
+  <hr class="cr-gold-rule" />
+  <table class="cr-table">
+    <thead>
+      <tr><th>ID</th><th>Source</th><th>Trigger</th><th>Status</th><th>Fetched</th><th>Inserted</th><th>Duplicates</th><th>Started</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr>
+        <td>#{{ j.id }}</td>
+        <td>{{ j.source.name if j.source else j.source_id }}</td>
+        <td>{{ j.trigger_type }}</td>
+        <td>
+          <span class="cr-badge {% if j.status == 'failed' %}cr-badge-danger{% elif j.status == 'completed' %}cr-badge-green{% endif %}">{{ j.status }}</span>
+          {% if j.error_message %}<div style="font-size:11.5px; color:var(--danger);">{{ j.error_message[:90] }}</div>{% endif %}
+        </td>
+        <td>{{ j.items_fetched }}</td>
+        <td>{{ j.items_inserted }}</td>
+        <td>{{ j.duplicates_skipped }}</td>
+        <td style="font-size:12px;">{{ j.started_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td><button type="button" class="cr-btn cr-btn-secondary" style="padding:4px 8px;" onclick="retryJob({{ j.id }})">Retry</button></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9">No ingestion jobs recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="cr-panel cr-table-wrap">
+  <h2 class="cr-col-heading">Structured Ingestion Logs</h2>
+  <hr class="cr-gold-rule" />
+  <table class="cr-table">
+    <thead><tr><th>Time</th><th>Level</th><th>Message</th></tr></thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td style="white-space:nowrap; font-size:12px;">{{ l.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td><span class="cr-badge {% if l.level == 'ERROR' %}cr-badge-danger{% endif %}">{{ l.level }}</span></td>
+        <td>{{ l.message }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">No ingestion logs yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function retryJob(id) {
+  window.showToast("Retrying job #" + id + "...");
+  const resp = await fetch(`/api/admin/jobs/${id}/retry`, { method: "POST" });
+  if (resp.ok) window.location.reload();
+  else window.showToast("Retry failed.");
+}
+</script>
+{% endblock %}

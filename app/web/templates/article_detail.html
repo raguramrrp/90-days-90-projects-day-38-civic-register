@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<article style="max-width:1060px; margin:0 auto; padding-top:20px;">
+  <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
+    <a href="/{{ article.category_slug }}" class="cr-badge" style="background:var(--gold-nav);">{{ article.category }}</a>
+    {% if article.district_slug %}
+    <a href="/district/{{ article.district_slug }}" class="cr-badge cr-badge-green">{{ article.location_label }} ({{ article.location_precision_label }})</a>
+    {% else %}
+    <span class="cr-badge">{{ article.location_label }}</span>
+    {% endif %}
+    <span class="cr-badge">{{ article.event_status_label }}</span>
+    {% if article.is_translated %}
+    <span class="cr-badge" style="background:var(--bg-cream);">{{ t.translated_badge }}</span>
+    {% endif %}
+  </div>
+
+  <h1 style="font-family:var(--font-serif); font-size:36px; line-height:1.18; margin:0 0 10px;">{{ article.title }}</h1>
+  {% if article.subtitle %}
+  <p style="font-size:18px; color:var(--text-secondary); margin:0 0 14px;">{{ article.subtitle }}</p>
+  {% endif %}
+
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--divider); border-bottom:1px solid var(--divider); margin-bottom:18px; font-size:13px; color:var(--text-secondary);">
+    <div>
+      <strong>{{ t.publisher_label }}:</strong> {{ article.publisher }} &bull;
+      <strong>{{ t.published_label }}:</strong> {{ article.published_date_str }} ({{ article.relative_time }}) &bull;
+      <strong>{{ t.ingested_label }}:</strong> {{ article.ingested_at.strftime('%b %d, %Y %H:%M UTC') }}
+    </div>
+    <div style="display:flex; gap:8px;">
+      {% if current_user %}
+      <button id="save-article-btn" type="button" class="cr-btn cr-btn-secondary" onclick="toggleSave({{ article.id }})">
+        {{ t.saved_label if is_saved else t.save_article }}
+      </button>
+      {% endif %}
+      <a href="{{ article.canonical_url }}" target="_blank" rel="noopener noreferrer" class="cr-btn">{{ t.read_original_at }} {{ article.publisher }} &rarr;</a>
+    </div>
+  </div>
+
+  <div class="cr-grid-2" style="grid-template-columns: 2fr 1fr; align-items:start;">
+    <div>
+      <a href="#" data-lightbox-src="{{ article.image_url }}" data-lightbox-caption="{{ article.title }} — {{ article.publisher }}">
+        <img
+          src="{{ article.image_url }}"
+          alt="{{ article.title }}"
+          style="width:100%; max-height:430px; object-fit:cover; margin-bottom:16px;"
+          onerror="this.onerror=null;this.src='{{ article.fallback_image }}';"
+        />
+      </a>
+
+      <div class="cr-panel">
+        <div class="cr-page-kicker">{{ t.publisher_excerpt_kicker }}</div>
+        <p style="font-size:16px; line-height:1.68; margin:8px 0 14px;">{{ raw_text }}</p>
+        <a href="{{ article.canonical_url }}" target="_blank" rel="noopener noreferrer" class="cr-read-link">
+          {{ t.continue_reading_on }} {{ article.publisher }} &rarr;
+        </a>
+      </div>
+
+      {% if ai_summary %}
+      <div class="cr-panel" style="border-left:4px solid var(--gold-nav); background:var(--bg-cream);">
+        <div class="cr-page-kicker">{{ t.ai_briefing_kicker }}</div>
+        <p style="font-size:14.5px; line-height:1.6; margin:8px 0 10px;">{{ ai_summary }}</p>
+        {% if ai_citations %}
+        <div style="font-size:12px; color:var(--text-secondary);">
+          <strong>{{ t.supporting_citations }}:</strong>
+          {% for cit in ai_citations %}
+          <a href="{{ cit.url }}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline; margin-right:10px;">[{{ cit.publisher }}]</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if related_articles %}
+      <div class="cr-panel">
+        <h3 class="cr-col-heading">{{ t.related_articles }}</h3>
+        <hr class="cr-gold-rule" />
+        {% for rel in related_articles %}
+        <div style="padding:8px 0; border-bottom:1px solid var(--divider-light);">
+          <a href="/article/{{ rel.id }}" style="font-family:var(--font-serif); font-weight:700;">{{ rel.title }}</a>
+          <div class="cr-item-meta">{{ rel.publisher }} &bull; {{ rel.relative_time }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <aside>
+      {% if cluster %}
+      <div class="cr-panel">
+        <h3 class="cr-col-heading">{{ t.cluster_verification }}</h3>
+        <hr class="cr-gold-rule" />
+        <p style="margin:6px 0;"><strong>{{ t.status_label }}:</strong> <span class="cr-badge cr-badge-green">{{ cluster.verification_status }}</span></p>
+        <p style="font-size:13px; color:var(--text-secondary);">{{ cluster.source_count }} {{ t.source_label }} &bull; {{ cluster.article_count }} {{ t.indexed_articles }}</p>
+        <a href="/compare/{{ cluster.id }}" class="cr-btn" style="width:100%;">{{ t.compare_coverage }} &rarr;</a>
+      </div>
+      {% endif %}
+
+      <div class="cr-panel">
+        <h3 class="cr-col-heading">{{ t.extracted_entities }}</h3>
+        <hr class="cr-gold-rule" />
+        {% if entities %}
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            {% for ent in entities %}
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+              <span>{{ ent.name }}</span>
+              <span class="cr-badge">{{ ent.type }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="font-size:13px; color:var(--text-muted); margin:0;">{{ t.no_entities }}</p>
+        {% endif %}
+      </div>
+
+      <div class="cr-panel">
+        <h3 class="cr-col-heading">{{ t.nlp_keywords_tone }}</h3>
+        <hr class="cr-gold-rule" />
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+          {% for kw in keywords %}
+          <span class="cr-badge">{{ kw.keyword }}</span>
+          {% endfor %}
+        </div>
+        <div style="font-size:13px;">
+          <strong>{{ t.tone_indicator }}:</strong> {{ article.sentiment }} ({{ t.confidence_label }}: {{ "%.0f"|format(article.sentiment_confidence * 100) }}%)
+          <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">
+            {{ t.tone_disclaimer }}
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</article>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function toggleSave(articleId) {
+  const resp = await fetch(`/api/articles/${articleId}/save`, { method: "POST" });
+  if (resp.ok) {
+    const data = await resp.json();
+    const btn = document.getElementById("save-article-btn");
+    btn.textContent = data.saved ? "{{ t.saved_label }}" : "{{ t.save_article }}";
+    window.showToast(data.saved ? "Article saved to your reading list." : "Removed from saved articles.");
+  }
+}
+</script>
+{% endblock %}

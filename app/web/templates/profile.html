@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Reader Profile — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ t.profile_kicker }}</div>
+    <h1 class="cr-page-title">{{ t.reader_profile }}</h1>
+  </div>
+</div>
+
+{% if not current_user %}
+<div class="cr-empty-state">
+  <p>Sign in to manage your default district, language, and quiet hours.</p>
+  <button type="button" class="cr-btn" data-open-modal="auth-modal">Sign In</button>
+</div>
+{% else %}
+<div class="cr-grid-2">
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Identity</h2>
+    <hr class="cr-gold-rule" />
+    <p><strong>Name:</strong> {{ current_user.full_name }}</p>
+    <p><strong>Email:</strong> {{ current_user.email }}</p>
+    <p><strong>Role:</strong> <span class="cr-badge">{{ current_user.role.name }}</span></p>
+  </div>
+
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Editorial &amp; Alert Preferences</h2>
+    <hr class="cr-gold-rule" />
+    <form id="pref-form" style="display:grid; gap:12px;">
+      <label style="font-size:13px; font-weight:600;">Default Tamil Nadu District
+        <select class="cr-select" style="width:100%; margin-top:4px;" name="default_district_slug">
+          <option value="">Statewide</option>
+          {% for d in nav_districts %}
+          <option value="{{ d.slug }}" {% if pref and pref.default_district_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label style="font-size:13px; font-weight:600;">Preferred Language
+        <select class="cr-select" style="width:100%; margin-top:4px;" name="preferred_language">
+          <option value="all" {% if pref and pref.preferred_language == 'all' %}selected{% endif %}>All (English &amp; Tamil)</option>
+          <option value="en" {% if pref and pref.preferred_language == 'en' %}selected{% endif %}>English</option>
+          <option value="ta" {% if pref and pref.preferred_language == 'ta' %}selected{% endif %}>Tamil</option>
+        </select>
+      </label>
+      <div class="cr-grid-2">
+        <label style="font-size:13px; font-weight:600;">Quiet Hours Start
+          <input class="cr-input" style="width:100%; margin-top:4px;" type="time" name="quiet_hours_start" value="{{ pref.quiet_hours_start if pref else '23:00' }}" />
+        </label>
+        <label style="font-size:13px; font-weight:600;">Quiet Hours End
+          <input class="cr-input" style="width:100%; margin-top:4px;" type="time" name="quiet_hours_end" value="{{ pref.quiet_hours_end if pref else '06:00' }}" />
+        </label>
+      </div>
+      <label style="font-size:13px; font-weight:600;">Alert Frequency
+        <select class="cr-select" style="width:100%; margin-top:4px;" name="alert_frequency">
+          <option value="immediate" {% if pref and pref.alert_frequency == 'immediate' %}selected{% endif %}>Immediate</option>
+          <option value="hourly" {% if pref and pref.alert_frequency == 'hourly' %}selected{% endif %}>Hourly Digest</option>
+          <option value="daily" {% if pref and pref.alert_frequency == 'daily' %}selected{% endif %}>Daily Edition</option>
+        </select>
+      </label>
+      <button type="submit" class="cr-btn">Save Preferences</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const pf = document.getElementById("pref-form");
+if (pf) {
+  pf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(pf);
+    const resp = await fetch("/api/profile/preferences", {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(Object.fromEntries(fd.entries()))
+    });
+    window.showToast(resp.ok ? "Preferences saved." : "Failed to save preferences.");
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+# Core Web & API
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+jinja2>=3.1.4
+python-multipart>=0.0.12
+pydantic>=2.9.0
+pydantic-settings>=2.6.0
+itsdangerous>=2.2.0
+
+# Database & Migrations
+SQLAlchemy>=2.0.35
+alembic>=1.13.3
+psycopg[binary]>=3.2.0
+
+# Ingestion & Parsing
+feedparser>=6.0.11
+httpx>=0.27.2
+beautifulsoup4>=4.12.3
+lxml>=5.3.0
+python-dateutil>=2.9.0
+
+# NLP & Machine Learning
+scikit-learn>=1.5.2
+pandas>=2.2.3
+numpy>=2.1.0
+scipy>=1.14.1
+langdetect>=1.0.9
+
+# Security & Auth
+bcrypt>=4.2.0
+PyJWT>=2.9.0
+python-dotenv>=1.0.1
+
+# Visualization & Companion Workbench
+plotly>=5.24.1
+streamlit>=1.40.0
+streamlit-folium>=0.23.0
+folium>=0.18.0
+pillow>=11.0.0
+
+# Testing
+pytest>=8.3.3
+playwright>=1.48.0

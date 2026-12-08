@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Topic Intelligence & Analytics — CIVIC REGISTER{% endblock %}
+
+{% block head_extra %}
+<script src="/static/vendor/plotly.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ t.topics_kicker }}</div>
+    <h1 class="cr-page-title">{{ t.topics_title }}</h1>
+  </div>
+  <a href="/trends" class="cr-btn">{{ t.emerging_trends }} &rarr;</a>
+</div>
+
+<div class="cr-grid-2" style="margin-bottom:20px;">
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Category Distribution (Database Counts)</h2>
+    <hr class="cr-gold-rule" />
+    <div id="chart-categories" style="height:280px;"></div>
+  </div>
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Top Tamil Nadu Districts by Volume</h2>
+    <hr class="cr-gold-rule" />
+    <div id="chart-districts" style="height:280px;"></div>
+  </div>
+</div>
+
+<h2 class="cr-section-title">Discovered NMF Topics</h2>
+<hr class="cr-gold-rule" />
+{% if topics %}
+<div class="cr-grid-3">
+  {% for t in topics %}
+  <div class="cr-panel">
+    <div style="display:flex; justify-content:space-between;">
+      <span class="cr-badge">{{ t.model_name }}</span>
+      <span style="font-size:12px; color:var(--text-muted);">{{ t.article_count }} article(s)</span>
+    </div>
+    <h3 style="font-family:var(--font-serif); font-size:17px; margin:10px 0 8px;">{{ t.name }}</h3>
+    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+      {% for term in t.top_terms %}
+      <a href="/search?q={{ term|urlencode }}" class="cr-badge" style="background:var(--bg-cream);">{{ term }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="cr-empty-state">No topics extracted yet. Ingest articles to train the incremental NMF topic model.</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(async function () {
+  if (typeof Plotly === "undefined") return;
+  const resp = await fetch("/api/intelligence/overview");
+  if (!resp.ok) return;
+  const data = await resp.json();
+
+  if (data.by_category.length) {
+    Plotly.newPlot("chart-categories", [{
+      x: data.by_category.map(r => r.label),
+      y: data.by_category.map(r => r.count),
+      type: "bar",
+      marker: { color: "#174A38" }
+    }], { margin: { t: 10, l: 40, r: 10, b: 60 }, paper_bgcolor: "#FFFFFF", plot_bgcolor: "#FAF8F1" }, { displayModeBar: false });
+  } else {
+    document.getElementById("chart-categories").innerHTML = "<div class='cr-empty-state'>No category records yet.</div>";
+  }
+
+  if (data.top_districts.length) {
+    Plotly.newPlot("chart-districts", [{
+      x: data.top_districts.map(r => r.count),
+      y: data.top_districts.map(r => r.label),
+      type: "bar",
+      orientation: "h",
+      marker: { color: "#D8B45A" }
+    }], { margin: { t: 10, l: 110, r: 15, b: 30 }, paper_bgcolor: "#FFFFFF", plot_bgcolor: "#FAF8F1" }, { displayModeBar: false });
+  } else {
+    document.getElementById("chart-districts").innerHTML = "<div class='cr-empty-state'>No district-grounded records yet.</div>";
+  }
+})();
+</script>
+{% endblock %}

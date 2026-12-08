@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}NLP Processing Monitor — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">Administration &bull; NLP &amp; Editorial Curation</div>
+    <h1 class="cr-page-title">NLP Monitor, Clusters &amp; Tag Review</h1>
+  </div>
+  <a href="/admin" class="cr-btn cr-btn-secondary">Back to Admin Overview</a>
+</div>
+
+{% if not is_admin %}
+<div class="cr-empty-state">
+  <p>Administrator access required to curate clusters, categories, and locations.</p>
+  <button type="button" class="cr-btn" data-open-modal="auth-modal">Sign In</button>
+</div>
+{% else %}
+<div class="cr-grid-2" style="margin-bottom:20px;">
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Merge Story Clusters</h2>
+    <hr class="cr-gold-rule" />
+    <form id="merge-clusters-form" style="display:flex; gap:10px; flex-wrap:wrap;">
+      <select class="cr-select" name="source_cluster_id" required style="flex:1;">
+        <option value="">Source cluster to merge...</option>
+        {% for c in clusters %}<option value="{{ c.id }}">#{{ c.id }}: {{ c.headline[:55] }}</option>{% endfor %}
+      </select>
+      <select class="cr-select" name="target_cluster_id" required style="flex:1;">
+        <option value="">Target cluster...</option>
+        {% for c in clusters %}<option value="{{ c.id }}">#{{ c.id }}: {{ c.headline[:55] }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="cr-btn">Merge</button>
+    </form>
+  </div>
+
+  <div class="cr-panel">
+    <h2 class="cr-col-heading">Correct Article Category / District</h2>
+    <hr class="cr-gold-rule" />
+    <form id="correct-article-form" style="display:flex; gap:10px; flex-wrap:wrap;">
+      <input class="cr-input" type="number" name="article_id" placeholder="Article ID" required style="width:110px;" />
+      <select class="cr-select" name="category_slug">
+        <option value="">Keep category</option>
+        {% for cat in categories %}<option value="{{ cat.slug }}">{{ cat.name }}</option>{% endfor %}
+      </select>
+      <select class="cr-select" name="district_slug">
+        <option value="">Keep district</option>
+        {% for d in nav_districts %}<option value="{{ d.slug }}">{{ d.name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="cr-btn">Save Correction</button>
+    </form>
+  </div>
+</div>
+
+<div class="cr-panel">
+  <h2 class="cr-col-heading">Uncertain Topic Assignments Pending Review</h2>
+  <hr class="cr-gold-rule" />
+  <div class="cr-table-wrap">
+    <table class="cr-table">
+      <thead><tr><th>Article</th><th>Topic</th><th>Relevance</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for row in uncertain_topics %}
+        <tr>
+          <td><a href="/article/{{ row.article_id }}">#{{ row.article_id }}: {{ row.article_title }}</a></td>
+          <td>{{ row.topic_name }}</td>
+          <td>{{ "%.2f"|format(row.relevance_score) }}</td>
+          <td>
+            <button type="button" class="cr-btn" style="padding:4px 8px;" onclick="reviewTopic({{ row.article_id }}, {{ row.topic_id }}, true)">Approve</button>
+            <button type="button" class="cr-btn cr-btn-danger" style="padding:4px 8px;" onclick="reviewTopic({{ row.article_id }}, {{ row.topic_id }}, false)">Reject</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No uncertain topic assignments pending review.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const mf = document.getElementById("merge-clusters-form");
+if (mf) {
+  mf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(mf);
+    const resp = await fetch("/api/admin/clusters/merge", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        source_cluster_id: parseInt(fd.get("source_cluster_id"), 10),
+        target_cluster_id: parseInt(fd.get("target_cluster_id"), 10)
+      })
+    });
+    if (resp.ok) window.location.reload();
+    else window.showToast("Merge failed.");
+  });
+}
+const cf = document.getElementById("correct-article-form");
+if (cf) {
+  cf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(cf);
+    const id = fd.get("article_id");
+    const resp = await fetch(`/api/admin/articles/${id}/correct`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        category_slug: fd.get("category_slug") || null,
+        district_slug: fd.get("district_slug") || null
+      })
+    });
+    window.showToast(resp.ok ? "Article metadata updated and logged." : "Update failed.");
+  });
+}
+async function reviewTopic(aid, tid, approve) {
+  await fetch(`/api/admin/topics/${aid}/${tid}/review?approve=${approve}`, { method: "POST" });
+  window.location.reload();
+}
+</script>
+{% endblock %}

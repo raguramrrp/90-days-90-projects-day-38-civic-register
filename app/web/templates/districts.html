@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Tamil Nadu 38 Districts Directory — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ t.districts_kicker }}</div>
+    <h1 class="cr-page-title">{{ t.districts_page_title }}</h1>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <a href="/district/tirunelveli" class="cr-btn cr-btn-gold">{{ t.tirunelveli_default }}</a>
+    <a href="/map" class="cr-btn">{{ t.local_news_map }}</a>
+  </div>
+</div>
+
+<div class="cr-filter-bar">
+  <input id="district-search-input" class="cr-input" type="search" placeholder="{{ t.districts_search_placeholder }}" style="flex:1; min-width:220px;" />
+  <select id="zone-filter-select" class="cr-select" aria-label="Filter by zone">
+    <option value="">{{ t.all_zones }}</option>
+    <option value="Northern">{{ t.zone_Northern }}</option>
+    <option value="Southern">{{ t.zone_Southern }}</option>
+    <option value="Western">{{ t.zone_Western }}</option>
+    <option value="Central">{{ t.zone_Central }}</option>
+    <option value="Delta">{{ t.zone_Delta }}</option>
+  </select>
+</div>
+
+<div id="districts-grid" class="cr-grid-4">
+  {% for d in districts %}
+  <a href="/district/{{ d.slug }}" class="cr-panel district-card" data-name="{{ d.name|lower }} {{ d.tamil_name }} {{ d.headquarters|lower }}" data-zone="{{ d.region_zone }}" style="margin-bottom:0; display:block;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="cr-badge">{{ t['zone_' ~ d.region_zone] if ('zone_' ~ d.region_zone) in t else d.region_zone }}</span>
+      <span style="font-size:12px; color:var(--text-muted);">{{ d.canonical_code }}</span>
+    </div>
+    <h2 style="font-family:var(--font-serif); font-size:18px; margin:10px 0 4px; color:var(--green-deep);">
+      {{ d.tamil_name if (ui_lang == 'ta' and d.tamil_name) else d.name }}
+    </h2>
+    <div style="font-size:12.5px; color:var(--text-secondary);">{{ d.name if ui_lang == 'ta' else d.tamil_name }} &bull; {{ t.hq_label }}: {{ d.headquarters }}</div>
+    <div style="margin-top:10px; font-size:12.5px; font-weight:600; color:var(--text-main);">
+      {{ d.article_count }} {{ t.indexed_article if d.article_count == 1 else t.indexed_articles }} &rarr;
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const input = document.getElementById("district-search-input");
+  const zoneSel = document.getElementById("zone-filter-select");
+  const cards = document.querySelectorAll(".district-card");
+  function apply() {
+    const q = (input.value || "").trim().toLowerCase();
+    const z = zoneSel.value;
+    cards.forEach((c) => {
+      const okName = !q || c.dataset.name.includes(q);
+      const okZone = !z || c.dataset.zone === z;
+      c.style.display = okName && okZone ? "block" : "none";
+    });
+  }
+  input.addEventListener("input", apply);
+  zoneSel.addEventListener("change", apply);
+})();
+</script>
+{% endblock %}

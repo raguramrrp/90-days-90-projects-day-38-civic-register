@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ page_kicker }}</div>
+    <h1 class="cr-page-title">{{ page_title }}</h1>
+  </div>
+  <div style="font-size:13px; color:var(--text-secondary);">
+    {{ result.total }} {{ t.verified_article if result.total == 1 else t.verified_articles }}
+  </div>
+</div>
+
+<form class="cr-filter-bar" method="get" action="{{ current_path }}">
+  <input class="cr-input" type="search" name="q" value="{{ filters.q }}" placeholder="{{ t.filter_headline_placeholder }}" style="flex:1; min-width:190px;" />
+  <select class="cr-select" name="district" aria-label="Filter by district">
+    <option value="">{{ t.all_districts_opt }}</option>
+    {% for d in nav_districts %}
+    <option value="{{ d.slug }}" {% if filters.district == d.slug %}selected{% endif %}>{{ d.tamil_name if (ui_lang == 'ta' and d.tamil_name) else d.name }}</option>
+    {% endfor %}
+  </select>
+  <select class="cr-select" name="article_lang" aria-label="Filter by article language">
+    <option value="">{{ t.all_languages }}</option>
+    <option value="en" {% if filters.article_lang == 'en' %}selected{% endif %}>English</option>
+    <option value="ta" {% if filters.article_lang == 'ta' %}selected{% endif %}>தமிழ் (Tamil)</option>
+  </select>
+  <select class="cr-select" name="source" aria-label="Filter by publisher">
+    <option value="">{{ t.all_sources_opt }}</option>
+    {% for s in all_sources %}
+    <option value="{{ s.slug }}" {% if filters.source == s.slug %}selected{% endif %}>{{ s.name }}</option>
+    {% endfor %}
+  </select>
+  <input class="cr-input" type="date" name="date_from" value="{{ filters.date_from }}" aria-label="From date" />
+  <input class="cr-input" type="date" name="date_to" value="{{ filters.date_to }}" aria-label="To date" />
+  <select class="cr-select" name="sort" aria-label="Sort order">
+    <option value="latest" {% if filters.sort == 'latest' %}selected{% endif %}>{{ t.sort_latest }}</option>
+    <option value="relevance" {% if filters.sort == 'relevance' %}selected{% endif %}>{{ t.sort_relevance }}</option>
+  </select>
+  <button type="submit" class="cr-btn">{{ t.filter_apply }}</button>
+  <a href="{{ current_path }}" class="cr-btn cr-btn-secondary">{{ t.filter_reset }}</a>
+</form>
+
+{% if result["items"] %}
+<div class="cr-grid-3">
+  {% for item in result["items"] %}
+  <article class="cr-feed-card">
+    <a href="/article/{{ item.id }}">
+      <img src="{{ item.image_url }}" alt="{{ item.title }}" onerror="this.onerror=null;this.src='{{ item.fallback_image }}';" />
+    </a>
+    <div class="cr-feed-card-body">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span class="cr-badge">{{ item.category }}</span>
+        <span class="cr-item-meta" style="margin:0;">{{ item.compact_time }}</span>
+      </div>
+      <h2 class="cr-feed-card-title">
+        <a href="/article/{{ item.id }}">{{ item.title }}</a>
+      </h2>
+      <p style="font-size:13.5px; color:var(--text-secondary); margin:0 0 12px; flex:1;">
+        {{ item.excerpt[:150] }}{% if item.excerpt|length > 150 %}&hellip;{% endif %}
+      </p>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted); border-top:1px solid var(--divider-light); padding-top:8px;">
+        <span>{{ item.location_label }} &bull; {{ item.publisher }}</span>
+        <a href="/article/{{ item.id }}" class="cr-read-link" style="font-size:12.5px;">{{ t.read_more }} &rarr;</a>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+{% if result.total_pages > 1 %}
+<nav class="cr-pagination" aria-label="Pagination">
+  {% if result.page > 1 %}
+  <a class="cr-btn cr-btn-secondary" href="?page={{ result.page - 1 }}&q={{ filters.q }}&district={{ filters.district }}&source={{ filters.source }}&sort={{ filters.sort }}">&larr; {{ t.prev_page }}</a>
+  {% endif %}
+  <span style="font-size:13px; color:var(--text-secondary);">{{ t.page_label }} {{ result.page }} {{ t.of_label }} {{ result.total_pages }}</span>
+  {% if result.page < result.total_pages %}
+  <a class="cr-btn cr-btn-secondary" href="?page={{ result.page + 1 }}&q={{ filters.q }}&district={{ filters.district }}&source={{ filters.source }}&sort={{ filters.sort }}">{{ t.next_page }} &rarr;</a>
+  {% endif %}
+</nav>
+{% endif %}
+
+{% else %}
+<div class="cr-empty-state">
+  <h2 style="font-family:var(--font-serif); margin-top:0;">{{ t.no_matching_title }}</h2>
+  <p style="margin-bottom:16px;">{{ t.no_matching_desc }}</p>
+  <a href="{{ current_path }}" class="cr-btn cr-btn-secondary">{{ t.clear_filters }}</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Story Clusters — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">{{ t.clusters_kicker }}</div>
+    <h1 class="cr-page-title">{{ t.clusters_title }}</h1>
+  </div>
+</div>
+
+{% if clusters %}
+<div class="cr-grid-2">
+  {% for c in clusters %}
+  <div class="cr-panel">
+    <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:8px;">
+      <span class="cr-badge">{{ c.primary_category }}</span>
+      <span class="cr-badge cr-badge-green">{{ c.verification_status }}</span>
+    </div>
+    <h2 style="font-family:var(--font-serif); font-size:19px; margin:0 0 8px;">
+      <a href="/compare/{{ c.id }}">{{ c.headline }}</a>
+    </h2>
+    <p style="font-size:13.5px; color:var(--text-secondary); margin:0 0 10px;">{{ c.summary[:220] }}</p>
+    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);">
+      <span>{{ c.source_count }} publisher(s) &bull; {{ c.article_count }} article(s)</span>
+      <a href="/compare/{{ c.id }}" class="cr-read-link">Compare Coverage &rarr;</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="cr-empty-state">No story clusters generated yet.</div>
+{% endif %}
+{% endblock %}

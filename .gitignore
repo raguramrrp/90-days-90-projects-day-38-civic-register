@@ -1,0 +1,35 @@
+# Environments & Secrets
+.env
+.env.local
+*.env
+!.env.example
+
+# Python & Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Databases & Logs
+data/*.db
+data/*.db-journal
+data/*.sqlite
+*.log
+debug.log
+
+# Test Artifacts & Temporary Captures
+test-results/
+playwright-report/
+tests/visual_actual/
+*.tmp
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

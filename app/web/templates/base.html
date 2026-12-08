@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="{{ ui_lang | default('en') }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}CIVIC REGISTER — State, National & Global News Intelligence{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700;900&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/civic_register.css" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="cr-masthead">
+    <div class="cr-shell">
+      <div class="cr-masthead-inner">
+        <div class="cr-brand-cluster">
+          <a href="/" class="cr-wordmark-link" aria-label="CIVIC REGISTER Home">
+            <span class="cr-wordmark">CIVIC REGISTER</span>
+            <span class="cr-wordmark-sub">{{ t.brand_sub }}</span>
+          </a>
+          <span class="cr-masthead-vdiv" aria-hidden="true"></span>
+          <div class="cr-edition-meta">
+            <span class="cr-edition-date">{{ edition_date }}</span>
+            <span class="cr-edition-label">{{ edition_label }}</span>
+          </div>
+        </div>
+
+        <div class="cr-search-wrap" id="masthead-search-wrap" data-dropdown>
+          <form class="cr-search-form" action="/search" method="get" role="search">
+            <span class="cr-search-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <input
+              id="masthead-search-input"
+              class="cr-search-input"
+              type="search"
+              name="q"
+              value="{{ search_query | default('') }}"
+              placeholder="{{ t.search_placeholder }}"
+              aria-label="{{ t.search_placeholder }}"
+              autocomplete="off"
+            />
+          </form>
+          <div id="search-suggest-popover" class="cr-search-popover" role="listbox" aria-label="Search suggestions"></div>
+        </div>
+
+        <div class="cr-account-cluster">
+          <div class="cr-lang-switch" role="group" aria-label="{{ t.lang_switch_label }}">
+            <a
+              id="lang-toggle-en"
+              href="/lang/en"
+              class="cr-lang-btn {% if ui_lang == 'en' %}is-active{% endif %}"
+              aria-current="{{ 'true' if ui_lang == 'en' else 'false' }}"
+            >EN</a>
+            <a
+              id="lang-toggle-ta"
+              href="/lang/ta"
+              class="cr-lang-btn {% if ui_lang == 'ta' %}is-active{% endif %}"
+              aria-current="{{ 'true' if ui_lang == 'ta' else 'false' }}"
+            >தமிழ்</a>
+          </div>
+          {% if current_user %}
+          <div data-dropdown style="position:relative;">
+            <button type="button" class="cr-icon-btn" data-dropdown-toggle aria-expanded="false" aria-label="Notifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              {% if unread_notifications_count > 0 %}
+              <span class="cr-notif-badge">{{ unread_notifications_count }}</span>
+              {% endif %}
+            </button>
+            <div class="cr-dropdown-menu is-right" style="min-width:300px;">
+              <div class="cr-dropdown-header">{{ t.recent_notifications }}</div>
+              <div class="cr-dropdown-scroll">
+                {% if recent_notifications %}
+                  {% for notif in recent_notifications %}
+                  <a class="cr-dropdown-item" href="{{ '/article/' ~ notif.article_id if notif.article_id else '/alerts' }}">
+                    <span>{{ notif.title }}</span>
+                  </a>
+                  {% endfor %}
+                {% else %}
+                  <div class="cr-dropdown-item" style="color:#777">{{ t.no_unread_notifications }}</div>
+                {% endif %}
+              </div>
+              <div class="cr-dropdown-divider"></div>
+              <a class="cr-dropdown-item" href="/alerts"><strong>{{ t.manage_alerts_link }} &rarr;</strong></a>
+            </div>
+          </div>
+
+          <div data-dropdown style="position:relative;">
+            <button type="button" class="cr-icon-btn" data-dropdown-toggle aria-expanded="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>{{ current_user.full_name }}</span>
+              <span class="cr-nav-caret">&#9662;</span>
+            </button>
+            <div class="cr-dropdown-menu is-right">
+              <div class="cr-dropdown-header">{{ current_user.email }}</div>
+              <a class="cr-dropdown-item" href="/profile">{{ t.reader_profile }}</a>
+              <a class="cr-dropdown-item" href="/saved">{{ t.saved_articles }}</a>
+              <a class="cr-dropdown-item" href="/alerts">{{ t.alerts_subs }}</a>
+              {% if current_user.role and current_user.role.name in ('admin', 'editor') %}
+              <div class="cr-dropdown-divider"></div>
+              <div class="cr-dropdown-header">{{ t.newsroom_admin }}</div>
+              <a class="cr-dropdown-item" href="/admin">{{ t.admin_overview }}</a>
+              <a class="cr-dropdown-item" href="/admin/sources">{{ t.source_registry }}</a>
+              <a class="cr-dropdown-item" href="/admin/ingestion">{{ t.ingestion_monitor }}</a>
+              <a class="cr-dropdown-item" href="/admin/nlp">{{ t.nlp_monitor }}</a>
+              <a class="cr-dropdown-item" href="/settings">{{ t.system_settings }}</a>
+              {% endif %}
+              <div class="cr-dropdown-divider"></div>
+              <button type="button" class="cr-dropdown-item" data-action="logout">{{ t.sign_out }}</button>
+            </div>
+          </div>
+          {% else %}
+          <div data-dropdown style="position:relative;">
+            <button type="button" class="cr-icon-btn" data-dropdown-toggle aria-expanded="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>{{ t.sign_in }}</span>
+              <span class="cr-nav-caret">&#9662;</span>
+            </button>
+            <div class="cr-dropdown-menu is-right">
+              <button type="button" class="cr-dropdown-item" data-open-modal="auth-modal">{{ t.sign_in }}</button>
+              <a class="cr-dropdown-item" href="/saved">{{ t.saved_articles }}</a>
+              <a class="cr-dropdown-item" href="/alerts">{{ t.alerts_subs }}</a>
+              <a class="cr-dropdown-item" href="/map">{{ t.local_news_map }}</a>
+              <a class="cr-dropdown-item" href="/live">{{ t.live_monitor }}</a>
+              <a class="cr-dropdown-item" href="/admin">{{ t.admin_console }}</a>
+            </div>
+          </div>
+          {% endif %}
+
+          <button id="mobile-nav-toggle" class="cr-mobile-toggle" type="button" aria-label="Toggle Navigation" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cr-navbar-wrap">
+      <div class="cr-shell">
+        <nav id="main-navbar" class="cr-navbar" aria-label="Primary sections">
+          <ul class="cr-nav-list">
+            <li class="cr-nav-item {% if active_nav == 'latest' %}is-active{% endif %}">
+              <a class="cr-nav-link" href="/">{{ t.nav_latest }}</a>
+            </li>
+
+            <li class="cr-nav-item {% if active_nav == 'tamil-nadu' %}is-active{% endif %}" data-dropdown>
+              <button type="button" class="cr-nav-link" data-dropdown-toggle aria-expanded="false">
+                <span>{{ t.nav_tamil_nadu }}</span><span class="cr-nav-caret">&#9662;</span>
+              </button>
+              <div class="cr-dropdown-menu">
+                <a class="cr-dropdown-item" href="/tamil-nadu"><strong>{{ t.nav_tamil_nadu }}</strong></a>
+                <a class="cr-dropdown-item" href="/breaking">{{ t.breaking_developing }}</a>
+                <a class="cr-dropdown-item" href="/live">{{ t.live_monitor }}</a>
+                <a class="cr-dropdown-item" href="/map">{{ t.local_news_map }}</a>
+                <div class="cr-dropdown-divider"></div>
+                <a class="cr-dropdown-item" href="/transport">{{ t['cat_transport'] }}</a>
+                <a class="cr-dropdown-item" href="/infrastructure">{{ t['cat_infrastructure'] }}</a>
+                <a class="cr-dropdown-item" href="/public-safety">{{ t['cat_public-safety'] }}</a>
+                <a class="cr-dropdown-item" href="/environment">{{ t['cat_environment'] }}</a>
+              </div>
+            </li>
+
+            <li class="cr-nav-item {% if active_nav == 'districts' %}is-active{% endif %}" data-dropdown>
+              <button type="button" class="cr-nav-link" data-dropdown-toggle aria-expanded="false">
+                <span>{{ t.nav_districts }}</span><span class="cr-nav-caret">&#9662;</span>
+              </button>
+              <div class="cr-dropdown-menu" style="min-width:265px;">
+                <a class="cr-dropdown-item" href="/districts"><strong>{{ t.all_38_districts }}</strong></a>
+                <a class="cr-dropdown-item" href="/district/tirunelveli">{{ t.tirunelveli_default }}</a>
+                <div class="cr-dropdown-divider"></div>
+                <div class="cr-dropdown-scroll">
+                  {% for dist in nav_districts %}
+                  <a class="cr-dropdown-item" href="/district/{{ dist.slug }}">
+                    <span>{{ dist.tamil_name if (ui_lang == 'ta' and dist.tamil_name) else dist.name }}</span>
+                    <span class="cr-item-meta" style="margin:0">{{ dist.region_zone }}</span>
+                  </a>
+                  {% endfor %}
+                </div>
+              </div>
+            </li>
+
+            <li class="cr-nav-item {% if active_nav == 'india' %}is-active{% endif %}" data-dropdown>
+              <button type="button" class="cr-nav-link" data-dropdown-toggle aria-expanded="false">
+                <span>{{ t.nav_india }}</span><span class="cr-nav-caret">&#9662;</span>
+              </button>
+              <div class="cr-dropdown-menu">
+                <a class="cr-dropdown-item" href="/india"><strong>{{ t.nav_india }}</strong></a>
+                <a class="cr-dropdown-item" href="/technology">{{ t['cat_technology'] }}</a>
+                <div class="cr-dropdown-divider"></div>
+                <div class="cr-dropdown-header">{{ t.intelligence_desk }}</div>
+                <a class="cr-dropdown-item" href="/clusters">{{ t.story_clusters }}</a>
+                <a class="cr-dropdown-item" href="/compare">{{ t.source_comparison }}</a>
+                <a class="cr-dropdown-item" href="/topics">{{ t.topic_intelligence }}</a>
+                <a class="cr-dropdown-item" href="/trends">{{ t.emerging_trends }}</a>
+              </div>
+            </li>
+
+            <li class="cr-nav-item {% if active_nav == 'world' %}is-active{% endif %}" data-dropdown>
+              <button type="button" class="cr-nav-link" data-dropdown-toggle aria-expanded="false">
+                <span>{{ t.nav_world }}</span><span class="cr-nav-caret">&#9662;</span>
+              </button>
+              <div class="cr-dropdown-menu">
+                <a class="cr-dropdown-item" href="/world"><strong>{{ t.nav_world }}</strong></a>
+                <a class="cr-dropdown-item" href="/topics">{{ t.topic_intelligence }}</a>
+                <a class="cr-dropdown-item" href="/trends">{{ t.emerging_trends }}</a>
+              </div>
+            </li>
+
+            <li class="cr-nav-item {% if active_nav == 'politics' %}is-active{% endif %}">
+              <a class="cr-nav-link" href="/politics">{{ t.nav_politics }}</a>
+            </li>
+            <li class="cr-nav-item {% if active_nav == 'business' %}is-active{% endif %}">
+              <a class="cr-nav-link" href="/business">{{ t.nav_business }}</a>
+            </li>
+            <li class="cr-nav-item {% if active_nav == 'education' %}is-active{% endif %}">
+              <a class="cr-nav-link" href="/education">{{ t.nav_education }}</a>
+            </li>
+            <li class="cr-nav-item {% if active_nav == 'weather' %}is-active{% endif %}">
+              <a class="cr-nav-link" href="/weather">{{ t.nav_weather }}</a>
+            </li>
+            <li class="cr-nav-item {% if active_nav == 'sports' %}is-active{% endif %}">
+              <a class="cr-nav-link" href="/sports">{{ t.nav_sports }}</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="cr-main-content">
+    <div class="cr-shell">
+      {% block content %}{% endblock %}
+
+      <footer class="cr-footer">
+        <div>
+          <strong>CIVIC REGISTER</strong> &mdash; {{ t.footer_tagline }}
+        </div>
+        <div>
+          <a href="/map">{{ t.local_news_map }}</a> &bull;
+          <a href="/live">{{ t.live_monitor }}</a> &bull;
+          <a href="/topics">{{ t.topic_intelligence }}</a> &bull;
+          <a href="/clusters">{{ t.story_clusters }}</a> &bull;
+          <a href="/admin">{{ t.admin_console }}</a>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Direct-body Modal Portal Layer -->
+  <div id="auth-modal" class="cr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cr-auth-title" aria-hidden="true">
+    <div class="cr-modal-dialog">
+      <div class="cr-modal-head">
+        <h2 id="cr-auth-title" class="cr-modal-title">{{ t.modal_signin_title }}</h2>
+        <button type="button" class="cr-btn cr-btn-secondary" data-close-modal aria-label="Close modal">&times;</button>
+      </div>
+      <div id="cr-auth-error" class="cr-error-banner" style="display:none;"></div>
+      <form id="cr-login-form" style="display:grid; gap:10px; margin-bottom:16px;">
+        <label style="font-size:13px; font-weight:600;">{{ t.modal_email }}
+          <input class="cr-input" style="width:100%; margin-top:4px;" type="email" name="email" required placeholder="reader@civicregister.local" />
+        </label>
+        <label style="font-size:13px; font-weight:600;">{{ t.modal_password }}
+          <input class="cr-input" style="width:100%; margin-top:4px;" type="password" name="password" required />
+        </label>
+        <button type="submit" class="cr-btn">{{ t.sign_in }}</button>
+      </form>
+      <div class="cr-dropdown-divider"></div>
+      <details style="margin-top:12px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--green-deep);">{{ t.modal_create_account }}</summary>
+        <form id="cr-register-form" style="display:grid; gap:10px; margin-top:10px;">
+          <label style="font-size:13px; font-weight:600;">{{ t.modal_full_name }}
+            <input class="cr-input" style="width:100%; margin-top:4px;" type="text" name="full_name" required />
+          </label>
+          <label style="font-size:13px; font-weight:600;">{{ t.modal_email }}
+            <input class="cr-input" style="width:100%; margin-top:4px;" type="email" name="email" required />
+          </label>
+          <label style="font-size:13px; font-weight:600;">{{ t.modal_password }}
+            <input class="cr-input" style="width:100%; margin-top:4px;" type="password" name="password" minlength="8" required />
+          </label>
+          <button type="submit" class="cr-btn cr-btn-gold">{{ t.modal_register_btn }}</button>
+        </form>
+      </details>
+    </div>
+  </div>
+
+  <div id="confirm-dialog-modal" class="cr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cr-confirm-title" aria-hidden="true">
+    <div class="cr-modal-dialog">
+      <div class="cr-modal-head">
+        <h2 id="cr-confirm-title" class="cr-modal-title">{{ t.modal_confirm_title }}</h2>
+        <button type="button" class="cr-btn cr-btn-secondary" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <p id="cr-confirm-message" style="font-size:14px; color:var(--text-secondary);"></p>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button type="button" class="cr-btn cr-btn-secondary" data-close-modal>{{ t.modal_cancel }}</button>
+        <button id="cr-confirm-ok" type="button" class="cr-btn">{{ t.modal_confirm }}</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="image-lightbox-modal" class="cr-modal-backdrop" role="dialog" aria-modal="true" aria-label="Image Preview" aria-hidden="true">
+    <div class="cr-modal-dialog is-wide">
+      <div class="cr-modal-head">
+        <h2 class="cr-modal-title">{{ t.modal_photo_title }}</h2>
+        <button type="button" class="cr-btn cr-btn-secondary" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <img id="cr-lightbox-img" src="" alt="Article photo" style="width:100%; max-height:65vh; object-fit:contain;" />
+      <p id="cr-lightbox-caption" style="font-size:13px; color:var(--text-secondary); margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <div id="toast-region" class="cr-toast-region" aria-live="polite"></div>
+
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}News Source Management — CIVIC REGISTER{% endblock %}
+
+{% block content %}
+<div class="cr-page-header">
+  <div>
+    <div class="cr-page-kicker">Administration &bull; Ingestion Registry</div>
+    <h1 class="cr-page-title">News Source Management</h1>
+  </div>
+  <a href="/admin" class="cr-btn cr-btn-secondary">Back to Admin Overview</a>
+</div>
+
+{% if not is_admin %}
+<div class="cr-empty-state">
+  <p>Administrator access required to configure RSS and API sources.</p>
+  <button type="button" class="cr-btn" data-open-modal="auth-modal">Sign In</button>
+</div>
+{% else %}
+<div class="cr-panel">
+  <h2 class="cr-col-heading">Add News Source</h2>
+  <hr class="cr-gold-rule" />
+  <form id="add-source-form" class="cr-grid-3" style="gap:12px;">
+    <input class="cr-input" name="name" placeholder="Source Name" required />
+    <input class="cr-input" name="website" placeholder="Website URL (https://...)" required />
+    <input class="cr-input" name="feed_url" placeholder="RSS/Atom Feed URL" required />
+    <select class="cr-select" name="geo_scope">
+      <option value="tamil_nadu">Tamil Nadu</option>
+      <option value="india">India</option>
+      <option value="world">World</option>
+    </select>
+    <select class="cr-select" name="category_hint">
+      {% for c in categories %}
+      <option value="{{ c.slug }}">{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <input class="cr-input" type="number" name="polling_interval_minutes" value="15" min="1" placeholder="Interval (min)" />
+    <label style="font-size:13px; display:flex; align-items:center; gap:6px;"><input type="checkbox" name="is_official" /> Official Government Feed</label>
+    <input class="cr-input" name="license_notes" placeholder="Permission &amp; attribution notes" />
+    <button type="submit" class="cr-btn">Add Source</button>
+  </form>
+</div>
+
+<div class="cr-panel cr-table-wrap">
+  <h2 class="cr-col-heading">Configured Sources</h2>
+  <hr class="cr-gold-rule" />
+  <table class="cr-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Scope / Category</th>
+        <th>Interval</th>
+        <th>Status</th>
+        <th>Last Fetch / Error</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sources %}
+      <tr>
+        <td>
+          <strong>{{ s.name }}</strong>
+          <div style="font-size:11.5px; color:var(--text-muted); word-break:break-all;">{{ s.feed_url }}</div>
+        </td>
+        <td>{{ s.geo_scope }} &bull; {{ s.category_hint }}</td>
+        <td>{{ s.polling_interval_minutes }}m</td>
+        <td>
+          {% if s.requires_credential and not s.is_enabled %}
+          <span class="cr-badge">Credential Required</span>
+          {% elif s.is_enabled %}
+          <span class="cr-badge cr-badge-green">Enabled</span>
+          {% else %}
+          <span class="cr-badge">Disabled</span>
+          {% endif %}
+        </td>
+        <td style="font-size:12px;">
+          {{ s.last_successful_fetch.strftime('%Y-%m-%d %H:%M') if s.last_successful_fetch else 'Never' }}
+          {% if s.last_error %}<div style="color:var(--danger);">{{ s.last_error[:90] }}</div>{% endif %}
+        </td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="cr-btn cr-btn-secondary" style="padding:4px 8px;" onclick="toggleSource({{ s.id }})">{{ 'Disable' if s.is_enabled else 'Enable' }}</button>
+          <button type="button" class="cr-btn" style="padding:4px 8px;" onclick="ingestSourceNow({{ s.id }})">Poll</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const addForm = document.getElementById("add-source-form");
+if (addForm) {
+  addForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(addForm);
+    const payload = Object.fromEntries(fd.entries());
+    payload.is_official = !!fd.get("is_official");
+    payload.polling_interval_minutes = parseInt(payload.polling_interval_minutes || "15", 10);
+    const resp = await fetch("/api/admin/sources", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+    if (resp.ok) window.location.reload();
+    else window.showToast("Failed to add source.");
+  });
+}
+async function toggleSource(id) {
+  const resp = await fetch(`/api/admin/sources/${id}/toggle`, { method: "POST" });
+  if (resp.ok) window.location.reload();
+}
+async function ingestSourceNow(id) {
+  window.showToast("Polling source...");
+  const resp = await fetch(`/api/admin/sources/${id}/ingest`, { method: "POST" });
+  const data = await resp.json();
+  window.showToast(`Status: ${data.status} | Inserted: ${data.inserted || 0}`);
+  setTimeout(() => window.location.reload(), 900);
+}
+</script>
+{% endblock %}
